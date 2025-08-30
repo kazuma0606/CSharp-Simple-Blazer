@@ -1,0 +1,118 @@
+﻿@page "/"
+@inject KanbanService Service
+@inject IDialogService Dialog
+@inject ISnackbar Snackbar
+
+<PageTitle>Kanban</PageTitle>
+
+<MudStack Row Wrap="Wrap.Wrap" Spacing="3">
+    @foreach (var col in Service.Columns)
+    {
+        <MudPaper Class="kanban-column pa-3" Elevation="12">
+            <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                <MudText Typo="Typo.h6">@col.Title</MudText>
+                <MudStack Row Spacing="1">
+                    <MudBadge Color="Color.Info" Content="@col.Items.Count" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" OnClick="@(() => OpenAddDialog(col.Key))" />
+                </MudStack>
+            </MudStack>
+            <MudDivider Class="my-2" />
+
+            <MudDropZone T="KanbanItem" ZoneIdentifier="@col.Key" ItemDropped="@((MudItemDropInfo<KanbanItem> info) => OnItemDropped(info, col.Key))">
+                @foreach (var card in col.Items)
+                {
+                    @{ var localCard = card; var leftBorder = $"border-left:4px solid {ColorToHex(localCard.Color)}"; }
+                    <MudDropItem T="KanbanItem" Item="@localCard">
+                        <MudCard Class="kanban-card mb-2" Style="@leftBorder">
+                            <MudCardContent>
+                                <MudText Typo="Typo.subtitle1" Class="mb-n1">@localCard.Title</MudText>
+                                @if (!string.IsNullOrWhiteSpace(localCard.Description))
+                                {
+                                    <MudText Typo="Typo.caption" Class="text-secondary">@localCard.Description</MudText>
+                                }
+                                @if (localCard.Tags.Length > 0)
+                                {
+                                    <MudChips ReadOnly Dense Class="mt-2">
+                                        @foreach (var t in localCard.Tags)
+                                        {
+                                            <MudChip Color="Color.Default" Variant="Variant.Outlined" Dense>@t</MudChip>
+                                        }
+                                    </MudChips>
+                                }
+                            </MudCardContent>
+                            <MudCardActions Class="justify-end">
+                                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(col.Key, localCard))" />
+                                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Delete(col.Key, localCard.Id))" />
+                            </MudCardActions>
+                        </MudCard>
+                    </MudDropItem>
+                }
+            </MudDropZone>
+        </MudPaper>
+    }
+</MudStack>
+
+@code {
+    private async Task OpenAddDialog(string toKey)
+    {
+        var parameters = new DialogParameters { [nameof(EditDialog.Model)] = new KanbanItem() };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = Dialog.Show<EditDialog>("繧ｫ繝ｼ繝峨ｒ霑ｽ蜉", parameters, options);
+        var result = await dialog.Result;
+        if (!result.Canceled && result.Data is KanbanItem item)
+        {
+            Service.AddItem(toKey, item);
+            Snackbar.Add("繧ｫ繝ｼ繝峨ｒ霑ｽ蜉縺励∪縺励◆", Severity.Success);
+        }
+    }
+
+    private async Task OpenEditDialog(string key, KanbanItem item)
+    {
+        var clone = new KanbanItem
+        {
+            Id = item.Id,
+            Title = item.Title,
+            Description = item.Description,
+            CreatedAt = item.CreatedAt,
+            Tags = item.Tags.ToArray(),
+            Color = item.Color
+        };
+        var parameters = new DialogParameters { [nameof(EditDialog.Model)] = clone };
+        var dialog = Dialog.Show<EditDialog>("繧ｫ繝ｼ繝峨ｒ邱ｨ髮・, parameters);
+        var result = await dialog.Result;
+        if (!result.Canceled && result.Data is KanbanItem edited)
+        {
+            item.Title = edited.Title;
+            item.Description = edited.Description;
+            item.Tags = edited.Tags;
+            item.Color = edited.Color;
+            Service.UpdateItem(item);
+            Snackbar.Add("繧ｫ繝ｼ繝峨ｒ譖ｴ譁ｰ縺励∪縺励◆", Severity.Normal);
+        }
+    }
+
+    private void Delete(string key, Guid id)
+    {
+        Service.DeleteItem(key, id);
+        Snackbar.Add("繧ｫ繝ｼ繝峨ｒ蜑企勁縺励∪縺励◆", Severity.Warning);
+    }
+
+    private void OnItemDropped(MudItemDropInfo<KanbanItem> info, string toKey)
+    {
+        var fromKey = info?.SourceZoneIdentifier ?? toKey;
+        if (info?.Item is null) return;
+        Service.MoveItem(info.Item.Id, fromKey, toKey, info.Index);
+        StateHasChanged();
+    }
+
+    private static string ColorToHex(Color c) => c switch
+    {
+        Color.Primary => "#7C4DFF",
+        Color.Secondary => "#18FFFF",
+        Color.Success => "#66BB6A",
+        Color.Info => "#29B6F6",
+        Color.Warning => "#FFA726",
+        Color.Error => "#EF5350",
+        _ => "#424242"
+    };
+}

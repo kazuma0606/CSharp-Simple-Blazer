@@ -1,0 +1,138 @@
+@page "/"
+@using MiniKanban.Models
+@using MiniKanban.Services
+@inject KanbanService Service
+@inject IDialogService Dialog
+@inject ISnackbar Snackbar
+
+<PageTitle>Mini Kanban</PageTitle>
+
+<div class="kanban-board">
+    @foreach (var col in Service.Columns)
+    {
+        <div class="kanban-column">
+            <div class="kanban-column-header">
+                <h3 class="kanban-column-title">
+                    @col.Title
+                    <span class="kanban-column-count">@col.Items.Count</span>
+                </h3>
+            </div>
+            
+            <MudDropZone T="KanbanItem" zoneIdentifier="@col.Key" itemDropped="@((MudItemDropInfo<KanbanItem> info) => OnItemDropped(info, col.Key))">
+                @foreach (var c in col.Items)
+                {
+                    <MudDropItem T="KanbanItem" Item="@c">
+                        <div class="kanban-card" style=@($"border-left:4px solid {ColorToHex(c.Color)}")>
+                            <div class="kanban-card-content">
+                                <h4 class="kanban-card-title">@c.Title</h4>
+                                @if (!string.IsNullOrWhiteSpace(c.Description))
+                                {
+                                    <p class="kanban-card-description">@c.Description</p>
+                                }
+                                @if (c.Tags.Length > 0)
+                                {
+                                    <div class="kanban-tags">
+                                        @foreach (var t in c.Tags)
+                                        {
+                                            <span class="kanban-tag @GetTagClass(c.Color)">@t</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="kanban-card-actions">
+                                <button class="kanban-action-btn" @onclick="@(() => OpenEditDialog(col.Key, c))" title="編集">
+                                    <MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" />
+                                </button>
+                                <button class="kanban-action-btn delete" @onclick="@(() => Delete(col.Key, c.Id))" title="削除">
+                                    <MudIcon Icon="@Icons.Material.Filled.Delete" Size="Size.Small" />
+                                </button>
+                            </div>
+                        </div>
+                    </MudDropItem>
+                }
+            </MudDropZone>
+            
+            <button class="add-card-btn" @onclick="@(() => OpenAddDialog(col.Key))">
+                <MudIcon Icon="@Icons.Material.Filled.Add" />
+                カードを追加
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private async Task OpenAddDialog(string toKey)
+    {
+        var parameters = new DialogParameters { [nameof(EditDialog.Model)] = new KanbanItem() };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = Dialog.Show<EditDialog>("カードを追加", parameters, options);
+        var result = await dialog.Result;
+        if (!result.Canceled && result.Data is KanbanItem item)
+        {
+            Service.AddItem(toKey, item);
+            Snackbar.Add("カードを追加しました", Severity.Success);
+        }
+    }
+
+    private async Task OpenEditDialog(string key, KanbanItem item)
+    {
+        var clone = new KanbanItem
+        {
+            Id = item.Id,
+            Title = item.Title,
+            Description = item.Description,
+            CreatedAt = item.CreatedAt,
+            Tags = item.Tags.ToArray(),
+            Color = item.Color
+        };
+        var parameters = new DialogParameters { [nameof(EditDialog.Model)] = clone };
+        var dialog = Dialog.Show<EditDialog>("カードを編集", parameters);
+        var result = await dialog.Result;
+        if (!result.Canceled && result.Data is KanbanItem edited)
+        {
+            item.Title = edited.Title;
+            item.Description = edited.Description;
+            item.Tags = edited.Tags;
+            item.Color = edited.Color;
+            Service.UpdateItem(item);
+            Snackbar.Add("カードを更新しました", Severity.Normal);
+        }
+    }
+
+    private void Delete(string key, Guid id)
+    {
+        Service.DeleteItem(key, id);
+        Snackbar.Add("カードを削除しました", Severity.Warning);
+    }
+
+    private void OnItemDropped(MudItemDropInfo<KanbanItem> info, string toKey)
+    {
+        if (info?.Item is null) return;
+        var fromKey = Service.Columns.FirstOrDefault(c => c.Items.Contains(info.Item))?.Key ?? toKey;
+        var insertIndex = Service.GetColumn(toKey)?.Items.Count ?? 0;
+        Service.MoveItem(info.Item.Id, fromKey, toKey, insertIndex);
+        StateHasChanged();
+    }
+
+    private static string ColorToHex(Color c) => c switch
+    {
+        Color.Primary => "#6366f1",
+        Color.Secondary => "#06b6d4",
+        Color.Success => "#10b981",
+        Color.Info => "#3b82f6",
+        Color.Warning => "#f59e0b",
+        Color.Error => "#ef4444",
+        _ => "#6b7280"
+    };
+
+    private static string GetTagClass(Color c) => c switch
+    {
+        Color.Primary => "",
+        Color.Secondary => "info",
+        Color.Success => "success",
+        Color.Info => "info",
+        Color.Warning => "warning",
+        Color.Error => "error",
+        _ => ""
+    };
+}

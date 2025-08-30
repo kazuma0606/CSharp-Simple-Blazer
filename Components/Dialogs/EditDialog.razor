@@ -1,0 +1,103 @@
+@using MiniKanban.Models
+@inherits ComponentBase
+
+<MudDialogContent>
+    <div class="edit-dialog-content">
+        <h3 class="edit-dialog-title">カードの編集</h3>
+        
+        <div class="form-group">
+            <label class="form-label">タイトル</label>
+            <MudTextField @bind-Value="Model.Title" 
+                         Label="タイトルを入力してください" 
+                         Required="true" 
+                         Variant="Variant.Outlined"
+                         Class="form-input" />
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">説明</label>
+            <MudTextField @bind-Value="Model.Description" 
+                         Label="説明を入力してください" 
+                         Lines="3" 
+                         Variant="Variant.Outlined"
+                         Class="form-input" />
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">タグ</label>
+            <MudTextField @bind-Value="TagsInput" 
+                         Label="タグをカンマ区切りで入力してください" 
+                         Variant="Variant.Outlined"
+                         Class="form-input" />
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">カラー</label>
+            <div class="color-options">
+                <MudRadioGroup @bind-Value="Model.Color" color="Color.Primary" row="true">
+                    <div class="color-option">
+                        <MudRadio Value="Color.Primary" Class="color-radio">
+                            <div class="color-preview primary"></div>
+                            <span>Primary</span>
+                        </MudRadio>
+                    </div>
+                    <div class="color-option">
+                        <MudRadio Value="Color.Secondary" Class="color-radio">
+                            <div class="color-preview secondary"></div>
+                            <span>Secondary</span>
+                        </MudRadio>
+                    </div>
+                    <div class="color-option">
+                        <MudRadio Value="Color.Info" Class="color-radio">
+                            <div class="color-preview info"></div>
+                            <span>Info</span>
+                        </MudRadio>
+                    </div>
+                    <div class="color-option">
+                        <MudRadio Value="Color.Success" Class="color-radio">
+                            <div class="color-preview success"></div>
+                            <span>Success</span>
+                        </MudRadio>
+                    </div>
+                    <div class="color-option">
+                        <MudRadio Value="Color.Warning" Class="color-radio">
+                            <div class="color-preview warning"></div>
+                            <span>Warning</span>
+                        </MudRadio>
+                    </div>
+                    <div class="color-option">
+                        <MudRadio Value="Color.Error" Class="color-radio">
+                            <div class="color-preview error"></div>
+                            <span>Error</span>
+                        </MudRadio>
+                    </div>
+                </MudRadioGroup>
+            </div>
+        </div>
+    </div>
+</MudDialogContent>
+
+<MudDialogActions>
+    <button class="dialog-btn cancel" @onclick="Cancel">
+        <MudIcon Icon="@Icons.Material.Filled.Close" />
+        キャンセル
+    </button>
+    <button class="dialog-btn save" @onclick="Save">
+        <MudIcon Icon="@Icons.Material.Filled.Save" />
+        保存
+    </button>
+</MudDialogActions>
+
+@code {
+    [CascadingParameter] private MudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public KanbanItem Model { get; set; } = new();
+
+    private string TagsInput
+    {
+        get => string.Join(",", Model.Tags);
+        set => Model.Tags = value.Split(",", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    void Save() => MudDialog.Close(DialogResult.Ok(Model));
+    void Cancel() => MudDialog.Cancel();
+}

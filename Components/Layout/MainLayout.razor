@@ -1,0 +1,52 @@
+@inherits LayoutComponentBase
+
+<HeadContent>
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <link href="app.css" rel="stylesheet" />
+</HeadContent>
+
+<MudThemeProvider Theme="_theme" IsDarkMode="true" />
+<MudDialogProvider />
+<MudSnackbarProvider maxDisplayedSnackbars="4" preventDuplicates="true" newestOnTop="true" />
+
+<MudLayout>
+    <MudAppBar Elevation="4" Dense="true" Color="Color.Dark" Class="appbar-gradient">
+        <MudText Typo="Typo.h6" Class="ml-2">Mini Kanban</MudText>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Filled.DarkMode" Disabled Color="Color.Default" />
+    </MudAppBar>
+
+    <MudDrawer Anchor="Anchor.Left" Variant="DrawerVariant.Mini" Elevation="8" Class="drawer-gradient" Open="true">
+        <MudNavMenu>
+            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.ViewKanban">Kanban</MudNavLink>
+        </MudNavMenu>
+    </MudDrawer>
+
+    <MudMainContent>
+        <div class="page-wrapper">
+            @Body
+        </div>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private MudTheme _theme = new()
+    {
+        PaletteDark = new PaletteDark
+        {
+            Primary = Colors.DeepPurple.Accent2,
+            Secondary = Colors.Cyan.Accent2,
+            Background = "#121212",
+            Surface = "#1E1E1E",
+            AppbarBackground = "#121212",
+            DrawerBackground = "#181818",
+            TextPrimary = "#E0E0E0",
+            TextSecondary = "#B0B0B0",
+            DrawerText = "#EEEEEE",
+            ActionDefault = Colors.Shades.White,
+            ActionDisabled = "#555555",
+        }
+    };
+}
+
